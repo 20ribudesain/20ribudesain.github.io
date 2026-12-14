@@ -6,70 +6,174 @@
   <title>Galeri Panorama 3D</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
   <style>
+    * {
+      box-sizing: border-box;
+    }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #111;
+      background: #000;
       font-family: Arial, sans-serif;
       overflow: hidden;
+      user-select: none;
     }
     #panorama {
       width: 100%;
       height: 100%;
     }
-    .galeri-bar {
+
+    /* Wrapper bawah ala galeri thumbnail */
+    .strip-wrapper {
       position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
+      left: 0;
+      right: 0;
+      bottom: 0;
       z-index: 999;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
-      background: rgba(20, 20, 20, 0.85);
-      padding: 10px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(6px);
-      max-width: 92vw;
+      transition: transform 0.25s ease;
     }
-    .galeri-btn {
-      background: #ffffff;
-      color: #111111;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-weight: bold;
+    .strip-wrapper.tersembunyi {
+      transform: translateY(100%);
+    }
+
+    /* Tombol panah kecil v / ^ untuk sembunyikan atau buka bar */
+    .toggle-btn {
+      background: rgba(12, 12, 12, 0.92);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 2px 16px;
+      font-size: 13px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .strip-wrapper.tersembunyi .toggle-btn {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-bottom: none;
+    }
+
+    .strip-box {
+      width: 100%;
+      background: rgba(10, 10, 10, 0.94);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 10px 6px;
+    }
+
+    .strip-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .nav-arrow {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      width: 34px;
+      height: 68px;
+      border-radius: 6px;
+      font-size: 22px;
       cursor: pointer;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .galeri-btn:hover:not(:disabled) {
-      background: #e5e5e5;
+    .nav-arrow:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
     }
-    .galeri-btn:disabled {
-      opacity: 0.4;
+    .nav-arrow:disabled {
+      opacity: 0.3;
       cursor: not-allowed;
     }
-    .galeri-info {
-      color: #ffffff;
-      font-size: 14px;
-      min-width: 140px;
-      text-align: center;
+
+    .thumbs-track {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      flex: 1;
+      padding: 2px 0;
+    }
+    .thumbs-track::-webkit-scrollbar {
+      height: 5px;
+    }
+    .thumbs-track::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 99px;
+    }
+
+    .thumb-item {
+      position: relative;
+      width: 118px;
+      height: 68px;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: #222;
+      padding: 0;
+    }
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-item.aktif {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
+    }
+
+    .strip-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+      padding: 0 4px;
+      color: #ddd;
+      font-size: 13px;
+    }
+    .counter-text {
+      font-weight: bold;
+      color: #fff;
+    }
+    .judul-text {
+      color: #bbb;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      max-width: 75%;
     }
   </style>
 </head>
 <body>
   <div id="panorama"></div>
 
-  <div class="galeri-bar">
-    <button class="galeri-btn" id="btnPrev" onclick="gantiFoto(-1)" disabled>Prev</button>
-    <div class="galeri-info" id="infoFoto">Memuat daftar foto...</div>
-    <button class="galeri-btn" id="btnNext" onclick="gantiFoto(1)" disabled>Next</button>
+  <div class="strip-wrapper" id="stripWrapper">
+    <button class="toggle-btn" id="btnToggle" onclick="toggleStrip()" title="Sembunyikan / Tampilkan galeri">⌄</button>
+    <div class="strip-box">
+      <div class="strip-main">
+        <button class="nav-arrow" id="btnPrev" onclick="gantiFoto(-1)" disabled title="Sebelumnya">‹</button>
+        <div class="thumbs-track" id="thumbsTrack"></div>
+        <button class="nav-arrow" id="btnNext" onclick="gantiFoto(1)" disabled title="Berikutnya">›</button>
+      </div>
+      <div class="strip-footer">
+        <span class="counter-text" id="counterText">0/0</span>
+        <span class="judul-text" id="judulText">Memuat daftar foto...</span>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
@@ -81,6 +185,16 @@
     let fotos = [];
     let indexAktif = 0;
     let viewer = null;
+
+    function tandaiThumbAktif() {
+      const semuaThumb = document.querySelectorAll(".thumb-item");
+      semuaThumb.forEach((el, idx) => {
+        el.classList.toggle("aktif", idx === indexAktif);
+        if (idx === indexAktif) {
+          el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      });
+    }
 
     function muatPanorama(index) {
       if (fotos.length === 0) return;
@@ -98,32 +212,54 @@
         autoLoad: true
       });
 
-      document.getElementById("infoFoto").textContent =
-        `${indexAktif + 1} / ${fotos.length} • ${item.judul}`;
-      document.getElementById("infoFoto").title = item.judul;
+      document.getElementById("counterText").textContent = `${indexAktif + 1}/${fotos.length}`;
+      document.getElementById("judulText").textContent = item.judul;
+      tandaiThumbAktif();
     }
 
     function gantiFoto(arah) {
       muatPanorama(indexAktif + arah);
     }
 
+    function buatThumbnails() {
+      const track = document.getElementById("thumbsTrack");
+      track.innerHTML = "";
+
+      fotos.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "thumb-item";
+        btn.title = item.judul;
+        btn.onclick = () => muatPanorama(idx);
+
+        const img = document.createElement("img");
+        img.src = item.file;
+        img.alt = item.judul;
+        img.loading = "lazy";
+
+        btn.appendChild(img);
+        track.appendChild(btn);
+      });
+    }
+
+    function toggleStrip() {
+      const wrapper = document.getElementById("stripWrapper");
+      const btn = document.getElementById("btnToggle");
+      const disembunyikan = wrapper.classList.toggle("tersembunyi");
+      btn.textContent = disembunyikan ? "⌃" : "⌄";
+    }
+
     async function ambilDaftarFoto() {
-      const infoEl = document.getElementById("infoFoto");
+      const judulEl = document.getElementById("judulText");
       const btnPrev = document.getElementById("btnPrev");
       const btnNext = document.getElementById("btnNext");
 
       try {
         const url = `https://api.github.com/repos/${owner}/${repo}/contents/${folder}`;
         const res = await fetch(url);
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const data = await res.json();
-        if (!Array.isArray(data)) {
-          throw new Error("Respons folder tidak valid");
-        }
+        if (!Array.isArray(data)) throw new Error("Data tidak valid");
 
         fotos = data
           .filter(item => item.type === "file" && /\.(jpe?g|png|webp)$/i.test(item.name))
@@ -136,13 +272,14 @@
         if (fotos.length > 0) {
           btnPrev.disabled = fotos.length < 2;
           btnNext.disabled = fotos.length < 2;
+          buatThumbnails();
           muatPanorama(0);
         } else {
-          infoEl.textContent = `Folder "${folder}" kosong`;
+          judulEl.textContent = `Folder "${folder}" kosong`;
         }
       } catch (err) {
-        infoEl.textContent = "Gagal memuat daftar foto";
-        console.error("Error ambil daftar foto:", err);
+        judulEl.textContent = "Gagal memuat daftar foto";
+        console.error(err);
       }
     }
 
