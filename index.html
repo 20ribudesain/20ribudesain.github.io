@@ -4,28 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panorama 3D</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
   <style>
-    html, body {
+    html, body, #panorama {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       background: #111;
     }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
   </style>
 </head>
 <body>
-  <iframe
-    src="https://kuula.co/share/LwgXV?logo=1&info=1&fs=1&vr=0&sd=1&thumbs=1"
-    allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
-    allowfullscreen
-    scrolling="no">
-  </iframe>
+  <div id="panorama"></div>
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <script>
+    pannellum.viewer("panorama", {
+      type: "equirectangular",
+      panorama: "./panorama.jpg",
+      autoLoad: true
+    });
+  </script>
 </body>
 </html>
